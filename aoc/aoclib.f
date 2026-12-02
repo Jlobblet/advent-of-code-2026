@@ -12,6 +12,10 @@
     IF 2DROP I UNLOOP T EXIT THEN
   LOOP 2DROP F ;
 
+\ Find the index of char c in a string, if present
+: CHAR-INDEX ( c c-addr u -- n true | false )
+  0 ?DO 2DUP I + C@ = IF 2DROP I UNLOOP T EXIT THEN LOOP 2DROP F ;
+
 \ Swap the values at two addresses
 : ADDR-SWAP ( addr-a addr-b )
   DUP @       ( addr-a addr-b val-b )
@@ -25,3 +29,7 @@
   SWAP CELLS +        ( i addr addr-j )
   -ROT SWAP CELLS +   ( addr-j addr-i )
   ADDR-SWAP ;
+
+\ Positive modulo
+: POSMOD ( x m -- r )
+  TUCK MOD OVER + SWAP MOD ;
