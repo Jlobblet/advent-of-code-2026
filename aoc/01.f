@@ -40,21 +40,19 @@ ARR-CAP ARRAY CNTS
 : INCREMENT-COUNT ( i -- )
   CNTS 1 SWAP +! ;
 
-\ Swap a number upwards in the array until it is first
-\ or the next item would exceed its count
-: SHIFT-UPWARDS ( i -- )
-  BEGIN
-    \ Stop when we reach 0
-    DUP 0= IF DROP EXIT THEN
-    DUP 1-                       ( i i-1 )
-    2DUP CNTS @ SWAP CNTS @ SWAP ( i i-1 c_i c_{i-1} )
-    \ Stop if the next number is more common
-    < IF 2DROP EXIT THEN
-    \ Swap both the values and the counts
-    2DUP VALS0 -ROT ARR-SWAP          ( i i-1 )
-    TUCK CNTS0 -ROT ARR-SWAP          ( i-1 )
-  AGAIN
-  ;
+\ First element before j whose count is less than c
+: FIRST-BELOW ( c j -- i )
+  DUP 0 ?DO
+    OVER I CNTS @ > IF 2DROP I UNLOOP EXIT THEN
+  LOOP NIP ;
+
+\ Swap a number forwards in the array to maintain sorted order
+: SHIFT-UPWARDS ( j -- )
+  DUP CNTS @ OVER FIRST-BELOW   ( j i )
+  2DUP <> IF
+    2DUP VALS0 -ROT ARR-SWAP
+    2DUP CNTS0 -ROT ARR-SWAP
+  THEN 2DROP ;
 
 \ Handle the next number read: find if it is in the array already,
 \ increment and shift upwards if yes, or append if no
