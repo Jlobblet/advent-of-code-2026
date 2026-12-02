@@ -70,11 +70,18 @@ ARR-CAP ARRAY CNTS
 \ 1. Parse a number from the stream until EOF
 \ 2. Process the number
 \ Finally, we then take the first three items and multiply them
-: PART-1 ( -- )
+[:
   BEGIN NEXT-LINE WHILE
     DUP IF LINE>NUMBER PROCESS-NUMBER ELSE 2DROP THEN
   REPEAT
-  0 VALS @
-  1 VALS @
-  2 VALS @
-  * * . CR ;
+;]
+
+0 VALS @
+1 VALS @
+2 VALS @
+* * ." PART 1: " . CR
+
+ARR-LEN @ 1 - VALS @
+ARR-LEN @ 2 - VALS @
+ARR-LEN @ 3 - VALS @
+* * ." PART 2: " . CR
