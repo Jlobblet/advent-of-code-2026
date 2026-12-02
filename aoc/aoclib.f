@@ -33,3 +33,6 @@
 \ Positive modulo
 : POSMOD ( x m -- r )
   TUCK MOD OVER + SWAP MOD ;
+
+: MIN ( a b -- min ) 2DUP > IF SWAP THEN DROP ;
+: MAX ( a b -- max ) 2DUP < IF SWAP THEN DROP ;
