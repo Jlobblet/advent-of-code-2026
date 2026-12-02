@@ -1,4 +1,4 @@
-INCLUDE aoclib.f
+INCLUDE aoc/aoclib.f
 
 S" actuals/01.txt" OPEN-INPUT CONSTANT FILEID
 
