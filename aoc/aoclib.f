@@ -3,6 +3,10 @@
 
 : ?IOR ( ior -- ) S" " ROT ?IO-ERROR ;
 
+: READ-NEXT-CHAR ( fileid -- n true | false )
+  HERE 1 ROT READ-FILE ?IOR
+  IF HERE C@ T ELSE F THEN ;
+
 \ Find the index of an item in an array, if present
 : INDEX-OF ( addr u x -- index true | false )
   SWAP 0 ?DO                     ( addr x )

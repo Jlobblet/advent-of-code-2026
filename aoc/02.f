@@ -5,10 +5,6 @@ S" actuals/02.txt" OPEN-INPUT CONSTANT FILEID
 : CHAR-TO-POS ( roygbv -- n true | false )
   S" roygbv" CHAR-INDEX ;
 
-: READ-NEXT-CHAR ( -- n true | false )
-  HERE @ 1 FILEID READ-FILE ?IOR
-  IF HERE @ C@ CHAR-TO-POS ELSE F THEN ;
-
 0 VARIABLE! TRAVELED
 
 \ For part 2, need to record the initial r/0 here too
@@ -25,7 +21,8 @@ S" actuals/02.txt" OPEN-INPUT CONSTANT FILEID
   \ Start at the first red
   0                 ( start )
   BEGIN
-    READ-NEXT-CHAR  ( cur next true | cur false )
+    FILEID READ-NEXT-CHAR
+    IF HERE C@ CHAR-TO-POS ELSE F THEN   ( cur next true | cur false )
   WHILE
     \ Store how many times we have seen this character
     \ and increment length
