@@ -24,6 +24,11 @@ INCLUDE aoc/aoclib.f
   input file is loaded as a single array, we can simply store
   offsets into it instead. This saves on handling more stack
   values that absolutely necessary.
+
+  For part 2, we need to handle rotation. The easiest thing to note
+  here is that the maximum offset for a given side length is that
+  side length minus one. The "top left" corner then needs to add
+  this offset to the other three corners when computing their positions.
 )
 
 S" actuals/03.txt" OPEN-INPUT CONSTANT FILEID
@@ -52,7 +57,6 @@ SIZE CARRAY INPUT
 \ 1+ for LFs.
 WIDTH 1+ CONSTANT STRIDE
 SIZE 1+ STRIDE / CONSTANT HEIGHT
-HEIGHT WIDTH MIN CONSTANT MAX-SQUARE
 
 \ Grid access utilities
 : GRID ( x y -- c-addr ) STRIDE * + INPUT ;
@@ -83,24 +87,63 @@ SIZE ARRAY TREES
   SWAP WIDTH SWAP -    ( h-y w-x )
   MIN ;                ( n )
 
-: OTHER-CORNERS? ( s o -- ? )
-  INPUT >R                    ( s )       (R: o )
-  DUP STRIDE *                ( dx dy )   (R: o )
-  OVER R@ + TREE-AT?          ( dx dy ? ) (R: o )
-  OVER R@ + TREE-AT? AND      ( dx dy ? ) (R: o )
+\ Check o+dv, o+dw, o+dv+dw
+: CORNERS? ( dv dw o -- ? )
+  INPUT >R                    ( dv dw )   (R: a )
+  OVER R@ + TREE-AT?          ( dv dw ? ) (R: a )
+  OVER R@ + TREE-AT? AND      ( dv dw ? ) (R: a )
   -ROT + R> + TREE-AT? AND ;  ( ? )
 
-\ Now, we can solve part 1: sweeping every tree in the
-\ list of offsets by size
-0 VARIABLE! #SQUARES
-[:
-  #TREES @ 0 ?DO
-    MAX-SQUARE 1 ?DO
-      J TREES @ ROOM I > IF
-        I J TREES @ OTHER-CORNERS? IF 1 #SQUARES +! THEN
-      THEN
-    LOOP
-  LOOP
-;]
+\ v = (a, b) rotated a right angle becomes w = (-b, a)
+: TURN> ( a b -- dw ) SWAP STRIDE * SWAP - ;
 
-." PART 1: " #SQUARES ? CR
+\ Square with side vector (a, b)?
+: SQUARE? ( a b o -- ? )
+  >R 2DUP        ( a b a b ) (R: o )
+  XY>            ( a b dv )  (R: o )
+  -ROT TURN>     ( dv dw )   (R: o )
+  R> CORNERS? ;  ( ? )
+
+\ Special case of SQUARE? with b=0
+: OTHER-CORNERS? ( s o -- ? ) 0 SWAP SQUARE? ;
+
+\ Now, we can solve part both parts: sweeping every tree in the
+\ list of offsets by size and rotation
+0 VARIABLE! #SQUARES1
+0 VARIABLE! #SQUARES2
+
+\ We need to avoid double counting for part 2
+\ Fortunately, by limiting a>=1 b>=0, we avoid rotating
+\ so much that we count a square twice. We also need to avoid
+\ out-of-bounds access; to do this, note that
+\ (x-b, y+a), (x+a, y+b), (x+a-b, y+a+b)
+\ being in the grid requires b<=x, a<WIDTH-x, a<HEIGHT-y-b
+
+: A-LIMIT ( b o -- n )
+  >XY ROT +              ( x y+b )
+  HEIGHT SWAP -          ( x h-y-b )
+  SWAP WIDTH SWAP -      ( h-y-b w-x )
+  MIN 1 MAX ;            ( n )
+
+\ All of the squares at a position for part 1
+: SQUARES1-FROM ( o -- )
+  DUP ROOM ( o n )
+  1 ?DO
+    I OVER OTHER-CORNERS? IF 1 #SQUARES1 +! THEN
+  LOOP DROP ;
+
+\ All the squares from a position for part 2
+: SQUARES2-FROM ( o -- )
+  DUP >XY DROP 1+ 0 DO
+    I OVER A-LIMIT 1 ?DO
+      DUP I J ROT SQUARE? IF 1 #SQUARES2 +! THEN
+    LOOP
+  LOOP DROP ;
+
+: SQUARES-FROM ( o -- )
+  DUP SQUARES1-FROM SQUARES2-FROM ;
+
+[: #TREES @ 0 ?DO I TREES @ SQUARES-FROM LOOP ;]
+
+." PART 1: " #SQUARES1 ? CR
+." PART 2: " #SQUARES2 ? CR
