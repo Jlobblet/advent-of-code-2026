@@ -44,18 +44,34 @@ INCLUDE aoc/aoclib.f
    wildcards. Instead, we will mark off each colour that appears
    in a bitmask and then check that the number of set bits
    at the end is < 2. (< 2 to account for all ?s.)
+
+   For part 2, we simply use the whole file, ignoring newlines.
+   The same general strategy works. We can also show off some
+   Forth tricks here by redefining our BUF and BARCODE-LENGTH
+   words to have two modes: part 1 and part 2. As we read in
+   each word for part 1, we will append it to the part 2 buffer.
+   Then, for solving part 2, we will swap a global flag to make
+   all of our existing words use the part 2 buffer and length
+   with no redefinitions needed.
+
 )
 
-S" actuals/04.txt" OPEN-INPUT CONSTANT FILEID
+S" examples/04.txt" OPEN-INPUT CONSTANT FILEID
 
-32 CONSTANT LINE-LENGTH
-0 VARIABLE! BARCODE-LENGTH
-LINE-LENGTH CARRAY BUF
+32 CONSTANT LINE-LENGTH-1
+0 VARIABLE! BARCODE-LENGTH-1
+LINE-LENGTH-1 CARRAY BUF-1
 
-: LOAD ( c-addr u -- )
-   DUP BARCODE-LENGTH ! 0
-   ?DO DUP I + C@ I BUF C! LOOP
-   DROP ;
+FILEID FILE-SIZE ?IOR CONSTANT LINE-LENGTH-2
+0 VARIABLE! BARCODE-LENGTH-2
+LINE-LENGTH-2 CARRAY BUF-2
+
+1 VARIABLE! PART
+: PART1 1 PART ! ;
+: PART2 2 PART ! ;
+
+: BUF PART @ 1 = IF BUF-1 ELSE BUF-2 THEN ;
+: BARCODE-LENGTH PART @ 1 = IF BARCODE-LENGTH-1 ELSE BARCODE-LENGTH-2 THEN ;
 
 : MASK ( c -- mask )
    S" roygbv" CHAR-INDEX
@@ -79,13 +95,18 @@ LINE-LENGTH CARRAY BUF
 
 : SMALLEST ( -- n ) 1 BEGIN DUP CHECK-COL-LEN 0= WHILE 1+ REPEAT ;
 
-0 VARIABLE! PART1
+0 VARIABLE! TOTAL
 
 [: 
 BEGIN 0 BUF LINE-LENGTH FILEID READ-LINE ?IOR WHILE
    BARCODE-LENGTH !
-   SMALLEST PART1 +!
-REPEAT
+   \ Copy into the part 2 buffer
+   0 BUF-1 BARCODE-LENGTH-2 @ BUF-2 BARCODE-LENGTH @ CMOVE
+   \ and increment the length of the part 2 buffer
+   BARCODE-LENGTH @ BARCODE-LENGTH-2 +!
+   SMALLEST TOTAL +!
+REPEAT DROP
 ;]
 
-." PART 1: " PART1 ? CR 
+." PART 1: " TOTAL ? CR 
+PART2 ." PART 2: " SMALLEST . CR
