@@ -30,7 +30,7 @@ DUP SLURP-STRING INPUT
 CLOSE-FILE ?IOR
 
 \ Buffers for the numbers parsed
-1024 CONSTANT MAX-DISPLAYS
+1024 1024 * CONSTANT MAX-DISPLAYS
 MAX-DISPLAYS ARRAY CURR-DISPLAYS
 MAX-DISPLAYS ARRAY NEXT-DISPLAYS
 0 VARIABLE! #CURR
@@ -109,20 +109,31 @@ INPUT PARSE-ALL
 \ Add the initial zero
 0 0 NEXT-DISPLAYS #NEXT FIND-OR-INSERT UPDATE-CURR
 
-[:
-  \ 3 plies
-  3 0 DO
-    \ Each display
-    #CURR @ 0 DO
-      \ Each button
-      #BUTTONS @ 0 DO
-        J CURR-DISPLAYS @               ( d )
-        I BUT-A @ I BUT-B @ I BUT-XT @  ( d a b xt )
-        EXECUTE 0 NEXT-DISPLAYS #NEXT FIND-OR-INSERT
-      LOOP
+: PLY ( -- )
+  \ Each display
+  #CURR @ 0 DO
+    \ Each button
+    #BUTTONS @ 0 DO
+      J CURR-DISPLAYS @               ( d )
+      I BUT-A @ I BUT-B @ I BUT-XT @  ( d a b xt )
+      EXECUTE ( d' )
+      DUP 10000 < IF
+        0 NEXT-DISPLAYS #NEXT FIND-OR-INSERT
+      ELSE DROP THEN
     LOOP
-    UPDATE-CURR
   LOOP
-;]
+  UPDATE-CURR
+  ;
 
+\ 3 plies
+[: 3 0 DO PLY LOOP ;]
 ." PART 1: " TOTAL . CR
+
+[:
+  BEGIN
+    #CURR @
+    PLY
+    #CURR @
+  = UNTIL
+;]
+." PART 2: " TOTAL . CR
