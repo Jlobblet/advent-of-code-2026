@@ -35,6 +35,8 @@
 : /STRING ( a u n -- a+n u-n ) ROT OVER + -ROT - ;
 \ Peek at the first character of the string
 : PEEK ( a u -- a u c ) OVER C@ ;
+\ Consume one char from the string
+: CONSUME ( a u -- a+1 u-1 c ) PEEK >R 1 /STRING R> ;
 \ Skip through the string until reaching char c
 : SKIP-TO ( a u c -- a' u' )
   >R BEGIN DUP IF PEEK R@ <> ELSE F THEN WHILE 1 /STRING REPEAT R> DROP ;
